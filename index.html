@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>付费订阅合规改造 PRD v4</title>
+<style>
+:root {
+  --primary: #E8453C;
+  --primary-light: #FFF1F0;
+  --blue: #2B6CB0;
+  --blue-light: #EBF4FF;
+  --green: #38A169;
+  --green-light: #F0FFF4;
+  --orange: #DD6B20;
+  --orange-light: #FFFAF0;
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-500: #6B7280;
+  --gray-700: #374151;
+  --gray-900: #111827;
+  --red: #DC2626;
+  --red-light: #FEF2F2;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Helvetica Neue',sans-serif; color:var(--gray-900); background:var(--gray-50); line-height:1.6; }
+
+.header { background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); color:#fff; padding:56px 0 36px; position:relative; overflow:hidden; }
+.header::before { content:''; position:absolute; top:-60px; right:-60px; width:200px; height:200px; background:rgba(232,69,60,.15); border-radius:50%; }
+.header::after { content:''; position:absolute; bottom:-2px; left:0; right:0; height:32px; background:var(--gray-50); border-radius:20px 20px 0 0; }
+.header .container { position:relative; z-index:1; }
+.header .version-tag { display:inline-block; background:rgba(232,69,60,.8); padding:3px 10px; border-radius:12px; font-size:11px; font-weight:600; margin-bottom:12px; letter-spacing:.5px; }
+.header h1 { font-size:28px; font-weight:800; margin-bottom:6px; }
+.header .subtitle { font-size:15px; opacity:.75; margin-bottom:16px; }
+.meta-row { display:flex; gap:16px; flex-wrap:wrap; }
+.meta-chip { background:rgba(255,255,255,.1); border-radius:8px; padding:6px 12px; font-size:12px; backdrop-filter:blur(4px); }
+.meta-chip span { opacity:.6; }
+.container { max-width:920px; margin:0 auto; padding:0 20px; }
+
+.toc { background:#fff; border-radius:14px; padding:20px 24px; margin-top:-8px; margin-bottom:28px; box-shadow:0 1px 3px rgba(0,0,0,.06); position:sticky; top:8px; z-index:100; }
+.toc-label { font-size:11px; color:var(--gray-500); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; font-weight:600; }
+.toc-links { display:flex; flex-wrap:wrap; gap:6px; }
+.toc-links a { display:inline-block; padding:5px 12px; background:var(--gray-100); color:var(--gray-700); text-decoration:none; border-radius:16px; font-size:12px; font-weight:500; transition:all .15s; }
+.toc-links a:hover { background:var(--primary); color:#fff; }
+
+.section { background:#fff; border-radius:14px; padding:32px 28px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+.section-head { display:flex; align-items:center; gap:10px; margin-bottom:20px; padding-bottom:14px; border-bottom:2px solid var(--gray-100); }
+.section-num { width:32px; height:32px; background:var(--gray-900); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0; }
+.section-title { font-size:20px; font-weight:700; }
+h3 { font-size:16px; font-weight:700; margin:22px 0 10px; color:var(--gray-900); }
+p { font-size:14px; color:var(--gray-700); margin-bottom:8px; }
+
+.priority { display:inline-flex; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+.priority.p0 { background:#FEE2E2; color:#991B1B; }
+.priority.p1 { background:#FEF3C7; color:#92400E; }
+.tag { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; }
+.tag.mod { background:#FEF3C7; color:#92400E; }
+.tag.new { background:#DBEAFE; color:#1E40AF; }
+.tag.keep { background:#E5E7EB; color:#374151; }
+
+.ann { display:flex; gap:8px; padding:12px 14px; border-radius:10px; margin:10px 0; font-size:13px; line-height:1.6; }
+.ann.tip  { background:#F0FDF4; border-left:3px solid var(--green); }
+.ann.warn { background:#FFFBEB; border-left:3px solid #F59E0B; }
+.ann.info { background:var(--blue-light); border-left:3px solid var(--blue); }
+.ann .ic { font-size:15px; flex-shrink:0; }
+
+.spec-table { width:100%; border-collapse:collapse; margin:14px 0; font-size:13px; }
+.spec-table th { background:var(--gray-100); padding:10px 14px; text-align:left; font-weight:600; font-size:12px; color:var(--gray-700); }
+.spec-table td { padding:10px 14px; border-bottom:1px solid var(--gray-100); vertical-align:top; }
+
+.compare-table { width:100%; border-collapse:collapse; margin:14px 0; font-size:13px; }
+.compare-table th { padding:10px 12px; text-align:left; font-weight:600; font-size:12px; }
+.compare-table th.col-req { background:#EBF4FF; color:#1E40AF; border-radius:8px 0 0 0; }
+.compare-table th.col-do  { background:#DCFCE7; color:#166534; border-radius:0 8px 0 0; }
+.compare-table td { padding:10px 12px; border-bottom:1px solid var(--gray-100); vertical-align:top; }
+
+/* Phone mockup */
+.phone-frame { max-width:300px; margin:14px auto; background:#f8f8f8; border-radius:28px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.12); border:6px solid #1a1a1a; }
+.phone-notch { background:#1a1a1a; height:28px; border-radius:0 0 16px 16px; margin:0 60px; }
+.phone-body-inner { padding:14px 16px 20px; }
+
+/* Mock elements */
+.mock-hero-sm { background:linear-gradient(135deg,#FFE8E6,#FFF0EF); border-radius:12px; padding:16px; text-align:center; margin-bottom:12px; }
+.mock-hero-sm h4 { font-size:15px; font-weight:700; margin-bottom:2px; }
+.mock-hero-sm p { font-size:11px; color:#888; }
+.mock-features-sm { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:12px; }
+.mock-feat { display:flex; align-items:center; gap:3px; font-size:11px; padding:5px 6px; background:#fff; border-radius:6px; }
+.mock-feat .chk { color:var(--primary); font-weight:700; font-size:12px; }
+.mock-btn { width:100%; padding:12px; border-radius:22px; border:none; font-size:14px; font-weight:700; text-align:center; }
+.mock-btn.primary { background:var(--primary); color:#fff; margin-bottom:4px; }
+.mock-agree { font-size:10px; color:#bbb; text-align:center; margin:6px 0; }
+.mock-agree a { color:var(--blue); text-decoration:none; }
+.mock-links-row { display:flex; justify-content:center; gap:12px; font-size:10px; color:#ccc; }
+.mock-renewal-line { font-size:10px; color:#999; text-align:center; margin-bottom:8px; line-height:1.6; }
+.mock-renewal-line a { color:var(--blue); text-decoration:none; }
+
+/* Bottom sheet */
+.sheet-frame { max-width:300px; margin:14px auto; position:relative; }
+.sheet-bg { background:rgba(0,0,0,.35); border-radius:20px; height:160px; }
+.sheet-panel { background:#fff; border-radius:16px 16px 0 0; margin-top:-20px; position:relative; padding:16px 18px 20px; box-shadow:0 -4px 20px rgba(0,0,0,.1); }
+.sheet-handle { width:36px; height:4px; background:#ddd; border-radius:2px; margin:0 auto 14px; }
+.sheet-title { font-size:15px; font-weight:700; text-align:center; margin-bottom:12px; }
+.sheet-row { display:flex; justify-content:space-between; padding:7px 0; font-size:13px; border-bottom:1px solid var(--gray-100); }
+.sheet-row .k { color:var(--gray-500); }
+.sheet-row .v { font-weight:600; }
+.sheet-rule { background:#F9FAFB; border-radius:8px; padding:8px 10px; margin:10px 0; font-size:11px; color:var(--gray-500); line-height:1.7; }
+.sheet-btns { display:flex; gap:8px; margin-top:12px; }
+.sheet-btn { flex:1; padding:11px; border-radius:20px; border:none; font-size:13px; font-weight:600; text-align:center; }
+.sheet-btn.cancel { background:var(--gray-100); color:var(--gray-700); }
+.sheet-btn.confirm { background:var(--primary); color:#fff; }
+
+/* Sub management */
+.submgmt { max-width:300px; margin:14px auto; background:#F3F4F6; border-radius:16px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,.08); }
+.submgmt-nav { background:#fff; padding:10px 14px; display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; }
+.submgmt-nav .back { color:var(--blue); font-size:16px; }
+.submgmt-card { background:#fff; margin:10px; border-radius:12px; padding:14px; }
+.submgmt-top { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.submgmt-icon { width:32px; height:32px; background:linear-gradient(135deg,#667eea,#764ba2); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.submgmt-name { font-weight:600; font-size:14px; }
+.submgmt-badge { font-size:10px; color:var(--green); background:var(--green-light); padding:2px 6px; border-radius:8px; margin-left:auto; }
+.submgmt-info { font-size:11px; color:var(--gray-500); line-height:2; }
+
+/* Refund sheet mockup */
+.refund-sheet { max-width:300px; margin:14px auto; position:relative; }
+.refund-panel { background:#fff; border-radius:16px; padding:20px 18px 22px; box-shadow:0 4px 20px rgba(0,0,0,.12); }
+.refund-title { font-size:16px; font-weight:700; text-align:center; margin-bottom:16px; }
+.refund-option { display:flex; align-items:center; gap:12px; padding:14px; border:1.5px solid var(--gray-200); border-radius:12px; margin-bottom:10px; cursor:pointer; transition:border-color .15s; }
+.refund-option:hover { border-color:var(--blue); }
+.refund-option .ro-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.refund-option .ro-icon.phone { background:#FEF3C7; }
+.refund-option .ro-icon.apple { background:#F3F4F6; }
+.refund-option .ro-title { font-size:14px; font-weight:600; }
+.refund-option .ro-desc { font-size:11px; color:var(--gray-500); margin-top:2px; }
+.refund-option .ro-arrow { margin-left:auto; color:var(--gray-300); font-size:16px; }
+.refund-close { text-align:center; margin-top:12px; font-size:13px; color:var(--gray-500); cursor:pointer; }
+
+/* Notif */
+.notif-card { max-width:340px; margin:14px auto; background:#fff; border-radius:14px; padding:14px 16px; box-shadow:0 4px 16px rgba(0,0,0,.1); }
+.notif-head { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+.notif-ico { width:18px; height:18px; background:linear-gradient(135deg,#667eea,#764ba2); border-radius:4px; }
+.notif-app { font-size:11px; font-weight:600; color:var(--gray-700); }
+.notif-time { font-size:10px; color:var(--gray-500); margin-left:auto; }
+.notif-title { font-size:13px; font-weight:700; margin-bottom:3px; }
+.notif-body { font-size:12px; color:var(--gray-700); line-height:1.6; }
+.notif-acts { display:flex; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--gray-100); }
+.notif-act { padding:5px 12px; border-radius:6px; font-size:11px; font-weight:600; border:none; }
+.notif-act.red { background:#FEE2E2; color:var(--red); }
+.notif-act.gray { background:var(--gray-100); color:var(--gray-700); }
+
+/* Flow */
+.flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:16px 0; padding:16px; background:var(--gray-50); border-radius:10px; }
+.flow-step { background:#fff; border:1.5px solid var(--blue); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:500; text-align:center; }
+.flow-step.hl { background:var(--blue); color:#fff; }
+.flow-step small { display:block; font-size:10px; font-weight:400; opacity:.7; margin-top:2px; }
+.flow-arrow { color:var(--blue); font-size:16px; font-weight:700; }
+
+/* Timeline */
+.timeline { margin:16px 0; padding-left:16px; border-left:2px solid var(--gray-200); }
+.tl-item { padding:0 0 20px 16px; position:relative; }
+.tl-item::before { content:''; width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid var(--blue); position:absolute; left:-22px; top:2px; }
+.tl-item h4 { font-size:13px; font-weight:600; margin-bottom:2px; }
+.tl-item p { font-size:12px; color:var(--gray-500); }
+
+/* Checklist */
+.checklist { list-style:none; padding:0; }
+.checklist li { padding:8px 0; border-bottom:1px solid var(--gray-100); font-size:13px; display:flex; align-items:flex-start; gap:6px; }
+.checklist li::before { content:'[ ]'; font-size:12px; color:var(--gray-300); flex-shrink:0; font-family:monospace; }
+
+/* Side by side */
+.side-by-side { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:16px 0; }
+@media(max-width:640px) { .side-by-side { grid-template-columns:1fr; } }
+.side-label { text-align:center; font-size:12px; font-weight:700; padding:6px; border-radius:8px 8px 0 0; }
+.side-label.before { background:#FEE2E2; color:#991B1B; }
+.side-label.after { background:#DCFCE7; color:#166534; }
+
+.footer { text-align:center; padding:32px 0; color:var(--gray-500); font-size:12px; }
+
+/* Decision badge */
+.decision { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:600; margin:4px 0; }
+.decision.keep { background:#E5E7EB; color:#374151; }
+.decision.change { background:#DBEAFE; color:#1E40AF; }
+.decision.risk { background:#FEF3C7; color:#92400E; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="container">
+    <div class="version-tag">V4 - 最终版</div>
+    <h1>付费订阅合规改造 PRD</h1>
+    <div class="subtitle">健康检测会员 · iOS · 最小改动满足合规</div>
+    <div class="meta-row">
+      <div class="meta-chip"><span>产品：</span>健康检测 App</div>
+      <div class="meta-chip"><span>日期：</span>2026-04-20</div>
+      <div class="meta-chip"><span>状态：</span>待评审</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- TOC -->
+<div class="toc">
+  <div class="toc-label">目录</div>
+  <div class="toc-links">
+    <a href="#scope">改动范围</a>
+    <a href="#paywall">付费页</a>
+    <a href="#confirm">二次确认</a>
+    <a href="#report">报告页 CTA</a>
+    <a href="#manage">订阅管理</a>
+    <a href="#reminder">续费提醒</a>
+    <a href="#plan">排期</a>
+    <a href="#test">验收</a>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 1. SCOPE                                -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="scope">
+  <div class="section-head">
+    <div class="section-num">1</div>
+    <div class="section-title">改动范围总览</div>
+  </div>
+
+  <table class="spec-table">
+    <thead><tr><th width="25%">模块</th><th width="15%">动作</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>付费页（Paywall）</strong></td>
+        <td><span class="decision keep">保持不动</span></td>
+        <td>现有套餐设计、CTA 按钮、价格展示均不改动</td>
+      </tr>
+      <tr>
+        <td><strong>协议确认弹窗</strong></td>
+        <td><span class="decision change">新增</span></td>
+        <td>点击 CTA 后弹出时间轴样式确认 Sheet，展示试用→提醒→扣款→续费全流程，确认后唤起 StoreKit</td>
+      </tr>
+      <tr>
+        <td><strong>报告页 Sticky CTA</strong></td>
+        <td><span class="decision change">小改</span></td>
+        <td>CTA 下方加一行价格说明小字</td>
+      </tr>
+      <tr>
+        <td><strong>订阅管理页</strong></td>
+        <td><span class="decision change">新增</span></td>
+        <td>新页面，仅「申请退款」一个按钮，弹出客服电话 + Apple 退款链接。入口在「我的」和「设置」中，付费页不设入口</td>
+      </tr>
+      <tr>
+        <td><strong>续费提醒</strong></td>
+        <td><span class="decision change">新增</span></td>
+        <td>扣款前 ≥5 天 Push + 站内消息（不做短信）</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 2. PAYWALL                              -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="paywall">
+  <div class="section-head">
+    <div class="section-num">2</div>
+    <div class="section-title">付费页 — 保持现有设计</div>
+  </div>
+  <span class="tag keep">不改动</span>
+
+  <p style="margin-top:12px;">当前付费页设计保持不变：单一「免费试用3天，然后¥38/周」方案 + 「继续」按钮 + 会员协议勾选。不在此页面增加「管理订阅」等入口。</p>
+
+  <h3>当前设计（保持不变）</h3>
+  <div class="phone-frame" style="max-width:260px;">
+    <div class="phone-notch"></div>
+    <div class="phone-body-inner">
+      <div class="mock-hero-sm">
+        <div style="font-size:24px;margin-bottom:4px;">🧠</div>
+        <h4>体验全部功能</h4>
+      </div>
+      <div class="mock-features-sm">
+        <div class="mock-feat"><span class="chk">&#10003;</span> 健康检测</div>
+        <div class="mock-feat"><span class="chk">&#10003;</span> 健康预警</div>
+        <div class="mock-feat"><span class="chk">&#10003;</span> 详细报告</div>
+        <div class="mock-feat"><span class="chk">&#10003;</span> 健康趋势</div>
+      </div>
+      <p style="text-align:center;font-size:12px;color:#999;margin-bottom:8px;">免费试用3天,然后¥38/周</p>
+      <div class="mock-btn primary">继续</div>
+      <div class="mock-agree"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #ccc;border-radius:3px;vertical-align:middle;margin-right:3px;"></span>我已阅读并同意《会员协议》</div>
+      <div class="mock-links-row" style="margin-top:8px;">使用说明 | 隐私政策 | 恢复购买</div>
+    </div>
+  </div>
+
+  <h3>合规风险评估</h3>
+  <table class="spec-table">
+    <thead><tr><th width="35%">合规条目</th><th width="15%">风险</th><th>评估</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>区分连续订阅与单次购买</td>
+        <td><span class="decision risk">低风险</span></td>
+        <td>iOS 平台绝大多数 App 仅提供订阅方案，Apple 自身 StoreKit 确认弹窗已明确标注「订阅」类型。实际执行中此条主要针对安卓侧「默认勾选自动续费」的问题</td>
+      </tr>
+      <tr>
+        <td>CTA 体现自动续费</td>
+        <td><span class="decision risk">低风险</span></td>
+        <td>「免费试用3天，然后¥38/周」文案已说明试用后收费。加上后续的确认 Sheet，信息链路完整</td>
+      </tr>
+      <tr>
+        <td>自动续费规则完整明示</td>
+        <td><span class="decision risk">中风险</span></td>
+        <td>当前页面缺少扣费周期、取消路径等信息。<strong>通过确认 Sheet 补齐</strong>，不改动付费页本身</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="ann tip">
+    <div class="ic">&#10003;</div>
+    <div><strong>策略：</strong>付费页不改，合规信息通过两层补齐 — ① 确认 Sheet 的勾选文案中嵌入服务名称、金额、周期、取消路径；② StoreKit 弹窗展示完整订阅详情。付费页转化率不受影响。</div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 3. CONFIRMATION SHEET                   -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="confirm">
+  <div class="section-head">
+    <div class="section-num">3</div>
+    <div class="section-title">二次确认弹窗 — 时间轴样式</div>
+  </div>
+  <span class="priority p0">P0</span> <span class="tag new">新增</span>
+
+  <p>用户点击「继续」后弹出底部 Sheet，用<strong>时间轴</strong>清晰展示「什么时候扣、扣多少、怎么取消」。所有合规信息一屏完成，视觉直观不像签合同。</p>
+
+  <h3>弹窗原型</h3>
+  <!-- Timeline Sheet Mockup -->
+  <div style="max-width:320px;margin:14px auto;position:relative;">
+    <div style="background:rgba(0,0,0,.35);border-radius:20px;height:120px;"></div>
+    <div style="background:#fff;border-radius:20px 20px 0 0;margin-top:-20px;position:relative;padding:20px 22px 24px;box-shadow:0 -4px 24px rgba(0,0,0,.12);">
+      <!-- Handle -->
+      <div style="width:36px;height:4px;background:#ddd;border-radius:2px;margin:0 auto 18px;"></div>
+      <!-- Title -->
+      <div style="font-size:16px;font-weight:700;text-align:center;margin-bottom:20px;color:var(--gray-900);">自动续费协议及会员服务协议</div>
+
+      <!-- Timeline -->
+      <div style="position:relative;padding-left:20px;margin-left:60px;">
+        <!-- Vertical line -->
+        <div style="position:absolute;left:5px;top:8px;bottom:62px;width:2px;background:#E5E7EB;"></div>
+
+        <!-- Step 1: Today -->
+        <div style="position:relative;padding-bottom:22px;">
+          <div style="position:absolute;left:-64px;top:1px;font-size:12px;color:var(--gray-500);font-weight:500;width:56px;text-align:right;">今天</div>
+          <div style="position:absolute;left:0;top:4px;width:12px;height:12px;background:var(--primary);border-radius:50%;"></div>
+          <div style="padding-left:22px;">
+            <div style="font-size:14px;font-weight:600;color:var(--gray-900);">¥0 免费试用 3 天</div>
+          </div>
+        </div>
+
+        <!-- Step 2: Reminder -->
+        <div style="position:relative;padding-bottom:22px;">
+          <div style="position:absolute;left:1px;top:4px;width:10px;height:10px;background:#fff;border:2px solid var(--gray-300);border-radius:50%;"></div>
+          <div style="padding-left:22px;">
+            <div style="font-size:13px;color:var(--gray-500);">续费前 App 内提醒</div>
+          </div>
+        </div>
+
+        <!-- Step 3: Auto deduct -->
+        <div style="position:relative;padding-bottom:22px;">
+          <div style="position:absolute;left:-64px;top:1px;font-size:12px;color:var(--gray-500);font-weight:500;width:56px;text-align:right;">第 3 天</div>
+          <div style="position:absolute;left:1px;top:4px;width:10px;height:10px;background:#fff;border:2px solid var(--gray-300);border-radius:50%;"></div>
+          <div style="padding-left:22px;">
+            <div style="font-size:13px;color:var(--gray-700);">试用到期前24小时自动续费扣款</div>
+          </div>
+        </div>
+
+        <!-- Step 4: Ongoing -->
+        <div style="position:relative;padding-bottom:4px;">
+          <div style="position:absolute;left:-64px;top:1px;font-size:12px;color:var(--gray-500);font-weight:500;width:56px;text-align:right;">之后</div>
+          <div style="position:absolute;left:0;top:4px;width:12px;height:12px;background:var(--primary);border-radius:50%;"></div>
+          <div style="padding-left:22px;">
+            <div style="font-size:14px;font-weight:600;color:var(--gray-900);"><span style="color:var(--primary);">¥38/周</span> 畅享健康检测会员</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA Button -->
+      <div style="margin-top:24px;width:100%;padding:14px;border-radius:24px;background:var(--gray-900);color:#fff;font-size:15px;font-weight:700;text-align:center;">
+        同意并继续
+      </div>
+
+      <!-- Disclaimer -->
+      <div style="margin-top:10px;font-size:10px;color:var(--gray-500);text-align:center;line-height:1.6;">
+        开启试用示为同意<a href="#" style="color:var(--blue);text-decoration:none;">《会员服务协议》</a>，到期前24小时内发起续费，可随时在「我的 → 订阅管理」取消
+      </div>
+    </div>
+  </div>
+
+  <h3>时间轴节点说明</h3>
+  <table class="spec-table">
+    <thead><tr><th width="20%">节点</th><th width="40%">展示内容</th><th>合规覆盖</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>今天</strong></td>
+        <td>¥0 免费试用 3 天</td>
+        <td>服务名称 + 试用期 &#10003;</td>
+      </tr>
+      <tr>
+        <td><strong>（中间）</strong></td>
+        <td>续费前 App 内提醒</td>
+        <td>前置提醒义务 &#10003;</td>
+      </tr>
+      <tr>
+        <td><strong>第 3 天</strong></td>
+        <td>试用到期前24小时自动续费扣款</td>
+        <td>自动续费规则 &#10003;</td>
+      </tr>
+      <tr>
+        <td><strong>之后</strong></td>
+        <td>¥38/周 畅享健康检测会员</td>
+        <td>扣费金额 + 订阅周期 &#10003;</td>
+      </tr>
+      <tr>
+        <td><strong>底部小字</strong></td>
+        <td>可在「我的 → 订阅管理」取消</td>
+        <td>取消路径 &#10003;</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="ann tip">
+    <div class="ic">&#10003;</div>
+    <div><strong>为什么时间轴比信息表格好？</strong>用户不是在读条款，而是在「看一个流程」— 什么时候免费、什么时候扣钱、扣多少、怎么取消，一条线全清楚。信息量和表格完全一样，但认知负担大幅降低。参考「驾照考试通」已上线验证的设计方案。</div>
+  </div>
+
+  <h3>交互流程</h3>
+  <div class="flow">
+    <div class="flow-step">付费页<small>点击「继续」</small></div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-step hl">时间轴 Sheet<small>查看 + 确认</small></div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">StoreKit<small>Apple 弹窗</small></div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">开通成功</div>
+  </div>
+
+  <h3>合规全覆盖对照</h3>
+  <table class="spec-table">
+    <thead><tr><th width="35%">规范要求</th><th width="35%">Sheet 中位置</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td>服务名称</td><td>时间轴末节点 + 底部小字</td><td><span class="decision keep" style="background:#DCFCE7;color:#166534;">&#10003; 覆盖</span></td></tr>
+      <tr><td>扣费金额</td><td>时间轴「¥38/周」</td><td><span class="decision keep" style="background:#DCFCE7;color:#166534;">&#10003; 覆盖</span></td></tr>
+      <tr><td>订阅周期</td><td>时间轴「/周」+ 「3天试用」</td><td><span class="decision keep" style="background:#DCFCE7;color:#166534;">&#10003; 覆盖</span></td></tr>
+      <tr><td>自动续费规则</td><td>时间轴「到期前24小时自动续费扣款」</td><td><span class="decision keep" style="background:#DCFCE7;color:#166534;">&#10003; 覆盖</span></td></tr>
+      <tr><td>取消路径</td><td>底部小字「我的 → 订阅管理」</td><td><span class="decision keep" style="background:#DCFCE7;color:#166534;">&#10003; 覆盖</span></td></tr>
+      <tr><td>前置提醒承诺</td><td>时间轴「续费前 App 内提醒」</td><td><span class="decision keep" style="background:#DCFCE7;color:#166534;">&#10003; 覆盖（加分项）</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="ann info">
+    <div class="ic">i</div>
+    <div><strong>比驾考 App 还多一个加分项：</strong>时间轴中加入了「续费前 App 内提醒」节点。这不仅是合规要求的前置提醒义务的展示，还降低了用户对「被偷偷扣钱」的顾虑 — 你提前告诉他「我会提醒你的」，付费转化反而更好。</div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 4. REPORT PAGE CTA                      -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="report">
+  <div class="section-head">
+    <div class="section-num">4</div>
+    <div class="section-title">健康报告页 — Sticky CTA 小改</div>
+  </div>
+  <span class="priority p0">P0</span> <span class="tag mod">小改</span>
+
+  <p>合规要求在「开通按钮周边」明示价格信息。当前 Sticky CTA 没有价格，需补一行。</p>
+
+  <h3>改动内容</h3>
+  <table class="compare-table">
+    <thead><tr><th class="col-req" width="45%">当前</th><th class="col-do">改造后</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>
+          <strong>社会证明：</strong>已有 9,482 人解锁完整改善方案<br>
+          <strong>CTA：</strong>解锁全部 11 条风险改善建议 &rarr;<br>
+          <strong>价格信息：</strong>无
+        </td>
+        <td>
+          <strong>社会证明：</strong>保持不变<br>
+          <strong>CTA：</strong>保持不变<br>
+          <strong>新增一行小字（CTA 下方）：</strong><br>
+          <span style="font-size:12px;color:var(--gray-500);">「免费试用 3 天，之后 ¥38/周 · 可随时取消」</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>基础指标 Tab 的 CTA（「解锁 6 项深度指标 · 查看完整解读 →」）同样在下方加价格行。</p>
+
+  <div class="ann info">
+    <div class="ic">i</div>
+    <div>改动量极小：只加一行 12px 小字。不影响 CTA 的视觉主体，但满足「按钮周边明示价格」的合规要求。</div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 5. SUBSCRIPTION MANAGEMENT              -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="manage">
+  <div class="section-head">
+    <div class="section-num">5</div>
+    <div class="section-title">订阅管理 & 退款</div>
+  </div>
+  <span class="priority p1">P1</span> <span class="tag new">新增</span>
+
+  <h3>入口（不在付费页设入口）</h3>
+  <table class="spec-table">
+    <thead><tr><th>位置</th><th>形式</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>「我的」Tab</td><td>一级菜单「订阅管理」</td><td>主入口，所有用户可见</td></tr>
+      <tr><td>「设置」页</td><td>菜单项「订阅管理」</td><td>辅助入口</td></tr>
+      <tr><td>续费提醒通知</td><td>Deeplink 直达</td><td>通知中的「管理订阅」按钮</td></tr>
+    </tbody>
+  </table>
+  <div class="ann info">
+    <div class="ic">i</div>
+    <div><strong>为什么付费页不放入口？</strong>付费页的唯一目标是转化。合规要求入口「可便捷触达」，3 个入口（我的 + 设置 + 通知 deeplink）已满足。无需在收银台旁边贴退货指南。</div>
+  </div>
+
+  <h3>订阅管理页</h3>
+  <p>页面展示当前生效的订阅信息 + 一个「申请退款」按钮。<strong>不设独立的「取消订阅」按钮</strong>— iOS 订阅取消由 Apple 系统管理，页面底部放一行文字链引导至系统设置即可。</p>
+
+  <div class="submgmt">
+    <div class="submgmt-nav"><span class="back">&lsaquo;</span> 订阅管理</div>
+    <div class="submgmt-card">
+      <div class="submgmt-top">
+        <div class="submgmt-icon">🧠</div>
+        <div>
+          <div class="submgmt-name">健康检测会员</div>
+          <div style="font-size:10px;color:var(--gray-500);">连续包周 · ¥38/周</div>
+        </div>
+        <div class="submgmt-badge">生效中</div>
+      </div>
+      <div class="submgmt-info">
+        当前有效期至：2026-04-27<br>
+        下次扣费：2026-04-27 · ¥38
+      </div>
+      <!-- 单一按钮 -->
+      <div style="margin-top:12px;">
+        <div style="width:100%;padding:10px;border-radius:10px;background:var(--blue-light);color:var(--blue);font-size:13px;font-weight:600;text-align:center;border:none;">申请退款</div>
+      </div>
+    </div>
+    <div style="padding:8px 14px 14px;text-align:center;">
+      <span style="font-size:11px;color:var(--gray-500);">如需取消自动续费，请前往 </span>
+      <span style="font-size:11px;color:var(--blue);font-weight:500;">系统设置 &gt; 订阅管理 &rarr;</span>
+    </div>
+  </div>
+
+  <h3>点击「申请退款」 → 弹出选择 Sheet</h3>
+  <p>弹出底部 Sheet，提供<strong>两个选项</strong>：联系客服（主路径）+ Apple 自助退款（合规兜底）。</p>
+
+  <div class="refund-sheet">
+    <div class="refund-panel">
+      <div style="width:36px;height:4px;background:#ddd;border-radius:2px;margin:0 auto 14px;"></div>
+      <div class="refund-title">申请退款</div>
+
+      <div class="refund-option">
+        <div class="ro-icon phone">📞</div>
+        <div>
+          <div class="ro-title">联系客服</div>
+          <div class="ro-desc">人工处理，响应更快<br><strong style="color:var(--gray-700);">400-XXX-XXXX</strong>（工作日 9:00-18:00）</div>
+        </div>
+        <div class="ro-arrow">&rsaquo;</div>
+      </div>
+
+      <div class="refund-option">
+        <div class="ro-icon apple">&#63743;</div>
+        <div>
+          <div class="ro-title">通过 Apple 退款</div>
+          <div class="ro-desc">Apple 官方退款通道，自助操作</div>
+        </div>
+        <div class="ro-arrow">&rsaquo;</div>
+      </div>
+
+      <div class="refund-close">取消</div>
+    </div>
+  </div>
+
+  <div class="ann tip">
+    <div class="ic">&#10003;</div>
+    <div><strong>为什么要保留「通过 Apple 退款」选项？</strong>合规规范原文：「不得以强制引流客服/站外渠道等方式<strong>限制</strong>用户自主退订退款」。只要存在一个自助退款路径，就不构成「限制」。客服仍是主推路径（排在第一位、文案写「响应更快」），但 Apple 选项的存在让合规无懈可击。实际操作中，绝大多数用户会选客服。</div>
+  </div>
+
+  <div class="ann info">
+    <div class="ic">i</div>
+    <div><strong>取消订阅的处理：</strong>iOS 自动续费由 Apple 管理，App 无法直接取消。页面底部放「前往系统设置 > 订阅管理」文字链，点击调用 <code>StoreKit.showManageSubscriptions</code> 跳转系统页。合规要求入口可达，不要求 App 内直接完成取消动作。</div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 6. RENEWAL REMINDER                     -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="reminder">
+  <div class="section-head">
+    <div class="section-num">6</div>
+    <div class="section-title">续费前置提醒</div>
+  </div>
+  <span class="priority p1">P1</span> <span class="tag new">新增</span>
+
+  <h3>提醒规则</h3>
+  <table class="spec-table">
+    <thead><tr><th width="25%">维度</th><th>方案</th></tr></thead>
+    <tbody>
+      <tr><td><strong>时机</strong></td><td>扣款前 <strong>≥ 5 天</strong></td></tr>
+      <tr><td><strong>渠道</strong></td><td>Push（必选）+ 站内消息（必选）。<strong>不做短信</strong>— 周订阅频率高，短信成本逐周累积且易引起用户反感。规范列举「推送、站内消息、短信等」是可选项，覆盖两种即可</td></tr>
+      <tr><td><strong>内容</strong></td><td>服务名 + 金额 + 扣费日期 + 续期时长 + 取消路径链接</td></tr>
+      <tr><td><strong>价格变动</strong></td><td>注明新旧价格</td></tr>
+    </tbody>
+  </table>
+
+  <h3>通知样式</h3>
+  <div class="notif-card">
+    <div class="notif-head">
+      <div class="notif-ico"></div>
+      <span class="notif-app">健康检测</span>
+      <span class="notif-time">2分钟前</span>
+    </div>
+    <div class="notif-title">续费提醒</div>
+    <div class="notif-body">
+      您的健康检测会员将于 <strong>4月27日</strong> 自动续费 <strong>¥38</strong>（1周）。如需取消请前往系统设置管理订阅。
+    </div>
+    <div class="notif-acts">
+      <div class="notif-act red">管理订阅</div>
+      <div class="notif-act gray">查看详情</div>
+    </div>
+  </div>
+
+  <h3>后端需求</h3>
+  <table class="spec-table">
+    <tbody>
+      <tr><td width="25%"><strong>定时任务</strong></td><td>每日扫描即将到期订阅，T-5 触发提醒</td></tr>
+      <tr><td><strong>推送</strong></td><td>APNs + deeplink 跳转订阅管理页</td></tr>
+      <tr><td><strong>站内消息</strong></td><td>同步写入消息中心</td></tr>
+      <tr><td><strong>审计</strong></td><td>记录发送时间、渠道、状态</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ann warn">
+    <div class="ic">!</div>
+    <div><strong>周订阅节奏：</strong>7天周期 + 提前5天 = 几乎持续提醒。建议评估是否将订阅调整为月订阅（¥128/月）。此为业务决策，不在本次合规范围内。</div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 7. TIMELINE                             -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="plan">
+  <div class="section-head">
+    <div class="section-num">7</div>
+    <div class="section-title">排期建议</div>
+  </div>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <h4>第 1 周 — 确认 Sheet + 报告页 CTA <span class="priority p0">P0</span></h4>
+      <p>底部确认弹窗开发、报告页 Sticky CTA 加价格小字（改动量小，可并行）</p>
+    </div>
+    <div class="tl-item">
+      <h4>第 2 周 — 订阅管理页 <span class="priority p1">P1</span></h4>
+      <p>新建页面、入口布设、申请退款 Sheet（客服 + Apple 双通道）、底部取消引导</p>
+    </div>
+    <div class="tl-item">
+      <h4>第 2-3 周 — 续费提醒 <span class="priority p1">P1</span></h4>
+      <p>后端定时任务、APNs 推送、站内消息、deeplink</p>
+    </div>
+    <div class="tl-item">
+      <h4>第 3 周 — 联调测试</h4>
+      <p>全流程走通、合规自查、边界 case</p>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<!-- 8. CHECKLIST                            -->
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div class="section" id="test">
+  <div class="section-head">
+    <div class="section-num">8</div>
+    <div class="section-title">验收清单</div>
+  </div>
+
+  <h3>确认 Sheet（时间轴）</h3>
+  <ul class="checklist">
+    <li>点击付费页「继续」后弹出时间轴确认 Sheet（非直接唤起 StoreKit）</li>
+    <li>时间轴包含 4 个节点：免费试用 → App 内提醒 → 自动扣款 → 持续续费价格</li>
+    <li>底部小字包含协议链接 + 取消路径</li>
+    <li>点击「同意并继续」后唤起 StoreKit</li>
+  </ul>
+
+  <h3>报告页</h3>
+  <ul class="checklist">
+    <li>两个 Tab 的 Sticky CTA 下方均有价格说明小字</li>
+    <li>小字包含：价格 + 试用期 + 可取消</li>
+  </ul>
+
+  <h3>订阅管理</h3>
+  <ul class="checklist">
+    <li>「我的」Tab 有一级入口「订阅管理」</li>
+    <li>页面展示当前订阅信息（名称、有效期、下次扣费）</li>
+    <li>「申请退款」按钮弹出 Sheet，包含客服电话 + Apple 退款入口</li>
+    <li>页面底部有「前往系统设置 > 订阅管理」文字链</li>
+    <li>文字链点击调用 StoreKit.showManageSubscriptions</li>
+  </ul>
+
+  <h3>续费提醒</h3>
+  <ul class="checklist">
+    <li>扣款前 ≥ 5 天发送 Push</li>
+    <li>站内消息同步</li>
+    <li>通知含：服务名 + 金额 + 日期 + 管理入口</li>
+    <li>价格变动时注明新旧价格</li>
+    <li>发送记录可查</li>
+  </ul>
+</div>
+
+</div>
+
+<div class="footer">
+  健康检测 App · 付费订阅合规改造 PRD v4 · 2026-04-20<br>
+  <span style="color:#ccc;">内部文档</span>
+</div>
+
+</body>
+</html>
